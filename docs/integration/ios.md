@@ -43,7 +43,7 @@ as SwiftUI's `App`, a `View` and a UIKit app delegate already are.
    https://github.com/mikeastwoody/feedzziekit
    ```
 
-3. Set **Dependency Rule** to **Up to Next Minor Version** from **0.4.1**
+3. Set **Dependency Rule** to **Up to Next Minor Version** from **0.4.2**
    (see [Choosing and moving versions](#choosing-and-moving-versions)), and
    click **Add Package**.
 4. In the list of products, choose your app's target for **Feedzzie** and
@@ -65,7 +65,7 @@ let package = Package(
         .library(name: "Settings", targets: ["Settings"]),
     ],
     dependencies: [
-        .package(url: "https://github.com/mikeastwoody/feedzziekit", .upToNextMinor(from: "0.4.1")),
+        .package(url: "https://github.com/mikeastwoody/feedzziekit", .upToNextMinor(from: "0.4.2")),
     ],
     targets: [
         .target(
@@ -514,10 +514,10 @@ idea the row pushes: use a `NavigationPath` ([step 5](#5-show-the-board)).
 
 ### Choosing and moving versions
 
-Every release is a git tag (`0.4.1`), listed with its changes in the
+Every release is a git tag (`0.4.2`), listed with its changes in the
 [changelog](../../CHANGELOG.md). While the SDK is at 0.x, a minor release can
 remove API, as 0.3.0 did, so the rule above is **Up to Next Minor Version**
-(`.upToNextMinor(from: "0.4.1")`): it takes the 0.4.x fixes and never a 0.5.0.
+(`.upToNextMinor(from: "0.4.2")`): it takes the 0.4.x fixes and never a 0.5.0.
 To move to a new minor version, raise the rule by hand after reading the
 README's migration notes, such as
 [Migrating to 0.4.0](../../README.md#migrating-to-040). An **Exact Version**

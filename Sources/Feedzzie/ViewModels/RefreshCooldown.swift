@@ -40,7 +40,9 @@ struct FZRefreshCooldown {
     /// load of "My ideas" (`MyIdeasTests`) asks about the ideas still in
     /// review or public, 20 to a batch: `GET /ideas?ids=`, and
     /// `GET /ideas/status` only for the ids it left out, so 1 or 2 reads a
-    /// batch, and 10 at most with a full record (100 ideas, 5 batches). The
+    /// batch, and 10 at most with a full record (100 ideas, 5 batches); and,
+    /// when some were merged into other ideas, one `GET /ideas?ids=` per 20
+    /// of those other ideas, for their titles (`MergedIdeasTests`). The
     /// client sends any of them once more only after it failed (a 429, a 5xx,
     /// a lost connection).
     ///
@@ -57,9 +59,10 @@ struct FZRefreshCooldown {
     /// person does on it, a vote or a new idea, shows without a reload.
     ///
     /// "My ideas" waits this long for each batch its last load asked about:
-    /// 10 seconds for up to 20 ideas, 50 with a full record. Each batch costs
-    /// 2 reads at most, so one person gets at most 12 reads a minute through
-    /// it, under the board's 18, however many ideas the record keeps.
+    /// 10 seconds for up to 20 ideas, 50 with a full record, and as long for
+    /// each batch of ideas it read the titles of. Each batch costs 2 reads at
+    /// most, so one person gets at most 12 reads a minute through it, under
+    /// the board's 18, however many ideas the record keeps.
     static let interval: Duration = .seconds(10)
 
     /// The time now: the continuous clock's, or a test's.

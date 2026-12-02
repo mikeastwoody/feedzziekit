@@ -217,8 +217,11 @@ final class FeedzzieNotificationsUITests: XCTestCase {
         snapshot("notifications-earlier-es-axxxl")
     }
 
-    /// Every request the board sends carries the SDK's version, 0.4.1 (the
-    /// newest section of CHANGELOG.md), and no other value.
+    /// Every request the board sends carries the SDK's version (the newest
+    /// section of CHANGELOG.md), and no other value. The expected version is
+    /// the SDK's own ``FZSDKVersion/current``: its source file is compiled
+    /// into this target (`Example/project.yml`), so a new release needs no
+    /// change here.
     @MainActor
     func testEveryRequestCarriesTheSDKVersion() throws {
         let log = NSTemporaryDirectory() + "headers-\(UUID().uuidString).txt"
@@ -227,7 +230,7 @@ final class FeedzzieNotificationsUITests: XCTestCase {
         RunLoop.current.run(until: Date().addingTimeInterval(2))
         let lines = try String(contentsOfFile: log, encoding: .utf8).split(separator: "\n").map(String.init)
         XCTAssertFalse(lines.isEmpty, "requests were noted")
-        XCTAssertEqual(Set(lines), ["0.4.1"], "\(lines)")
+        XCTAssertEqual(Set(lines), [FZSDKVersion.current], "\(lines)")
         let attachment = XCTAttachment(string: lines.joined(separator: "\n"))
         attachment.name = "sdk-version-headers"
         attachment.lifetime = .keepAlways

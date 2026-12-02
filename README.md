@@ -30,13 +30,13 @@ In Xcode: **File → Add Package Dependencies…** and enter the repository URL:
 https://github.com/mikeastwoody/feedzziekit
 ```
 
-Set **Dependency Rule** to **Up to Next Minor Version** from **0.4.1**.
+Set **Dependency Rule** to **Up to Next Minor Version** from **0.4.2**.
 
 Or add it to your `Package.swift`:
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/mikeastwoody/feedzziekit", .upToNextMinor(from: "0.4.1"))
+    .package(url: "https://github.com/mikeastwoody/feedzziekit", .upToNextMinor(from: "0.4.2"))
 ],
 targets: [
     .target(
@@ -361,6 +361,7 @@ Each row has the idea's title and, at its trailing edge, a label:
 | Public on the board | "Published · 58 votes" | its status, as on the board ("Open"); none with `statusBadge = .hide` |
 | Rejected, deleted or made private before it was public | "Not published: we decided not to put it on the board" | "Not published" |
 | Public once, and no longer | "No longer on the board: we took it down" | "Not published" |
+| Merged by the team into another idea | "Merged into “Dark mode”", the other idea's title (or "Merged into another idea" until the device has read it) | "Merged" |
 | Sent with no answer, waiting on the device | "Saved today", "Saved yesterday" or "Saved Oct 28" | "Waiting to send" |
 | Refused by the board when it was sent again | "The board didn't accept it" | "Not sent" |
 
@@ -371,25 +372,34 @@ about them; the board does not list them until the server has them.
 The server does not say why it rejected an idea, so the row does not either.
 With nothing sent, a dashed box says "No ideas yet: anything you send shows up
 here, including while it's waiting for review." The rows only say how each
-idea stands; nothing opens from them. At the accessibility text sizes the
-label goes under the texts.
+idea stands, and only a merged idea's row opens: a tap shows the idea it was
+merged into, where its votes and comments went, as a tap on the board does,
+once the device has read that idea in this session. At the accessibility text
+sizes the label goes under the texts.
 
 The screen shows what the device knows at once and then asks the server about
 the ideas still in review or public, 20 ids to a request, newest first:
 `GET /api/widget/ideas?ids=` for the public ones, with their status and votes,
 and `GET /api/widget/ideas/status` only for the ids it left out, to tell an
-idea in review from one that is gone. An idea not published is not asked about
-again. That is one read per 20 ideas when they are all public and two at most,
-10 with a full record; a device with nothing left to ask about sends nothing.
-After a load the screen waits 10 s for every 20 ideas it asked about (50 s
-with a full record) before it asks again, whether it is opened again or pulled
-to refresh: at most 12 reads a minute, under the board's worst. A load that
+idea in review from one that is gone, and one gone that the team merged into
+another (`merged_into`). An idea not published is not asked about again; a
+merged one is, since the idea it was merged into can go too, and then it reads
+"Not published". That is one read per 20 ideas when they are all public and
+two at most, 10 with a full record; a device with nothing left to ask about
+sends nothing. When some ideas were merged, one more
+`GET /api/widget/ideas?ids=` per 20 of the ideas they were merged into reads
+their titles, unless the load already listed them. After a load the screen
+waits 10 s for every 20 ideas it asked about (50 s with a full record), and as
+long for every 20 ideas whose titles it read, before it asks again, whether it
+is opened again or pulled to refresh: at most 12 reads a minute, under the
+board's worst. A load that
 fails keeps the rows with a short notice and "Try again", which asks at once,
 never an alert.
 
 What the screen needs stays on the device, in the SDK's `com.feedzzie.sdk`
 suite: each idea's id, title, the date it was sent, and the status and votes
-it had the last time the server listed it; the newest 100 ideas. Only the ids
+it had the last time the server listed it, and for a merged idea the id and
+title of the idea it was merged into; the newest 100 ideas. Only the ids
 reach the server. A device upgraded from 0.2.x or 0.3.0 starts from what those
 versions kept: its ideas in review show at once, and the other ideas it sent,
 whose titles they did not keep, show once the server lists them as public.
@@ -1113,7 +1123,7 @@ FeedbackListVM().savedCopyDate                 // Date? while the board shows it
 ## Releases
 
 Each release is published here as one commit with its version's tag
-(`0.4.1`), which is what Swift Package Manager resolves; a published tag never
+(`0.4.2`), which is what Swift Package Manager resolves; a published tag never
 moves. [CHANGELOG.md](CHANGELOG.md) lists what each version changes.
 
 ## Development

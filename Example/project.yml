@@ -41,6 +41,9 @@ targets:
     deploymentTarget: "17.0"
     sources:
       - path: FeedzzieExampleUITests
+      # The SDK's version, so the header test expects the SDK's own number
+      # (FZSDKVersion.current) instead of a literal.
+      - path: ../Sources/Feedzzie/Networking/SDKVersion.swift
     dependencies:
       - target: FeedzzieExample
     settings:

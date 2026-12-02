@@ -464,7 +464,7 @@
 			repositoryURL = "https://github.com/mikeastwoody/feedzziekit";
 			requirement = {
 				kind = upToNextMinorVersion;
-				minimumVersion = 0.4.1;
+				minimumVersion = 0.4.2;
 			};
 		};
 /* End XCRemoteSwiftPackageReference section */

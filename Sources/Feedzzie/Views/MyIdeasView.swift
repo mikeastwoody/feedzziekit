@@ -11,7 +11,9 @@ import AppKit
 /// Under a line that says what it lists ("What you sent from this iPhone,
 /// including what's still waiting for review."), one card of rows, newest
 /// first: the title, then when it was sent and "In review", "Published · 58
-/// votes" and the board's status ("Open"), or "Not published" and why. On top,
+/// votes" and the board's status ("Open"), "Not published" and why, or, for an
+/// idea the team merged into another, "Merged into “Dark mode”" and "Merged":
+/// that row alone opens, on the idea it was merged into. On top,
 /// the ideas that got no answer when they were sent: "Saved today" and
 /// "Waiting to send", or, refused when they were sent again, "Not sent" and
 /// "The board didn't accept it". With nothing sent, a dashed box says so.
@@ -27,8 +29,10 @@ import AppKit
 struct FZMyIdeasView: View {
     @StateObject private var viewModel: MyIdeasVM
 
-    init() {
-        _viewModel = StateObject(wrappedValue: MyIdeasVM())
+    /// The screen pushed from `board`, whose votes an idea opened from it
+    /// shows and casts.
+    init(board: FeedbackListVM? = nil) {
+        _viewModel = StateObject(wrappedValue: MyIdeasVM(board: board))
     }
 
     init(viewModel: @autoclosure @escaping () -> MyIdeasVM) {
@@ -59,6 +63,29 @@ struct FZMyIdeasView: View {
         .feedzzieNoHyphenation()
         .feedzzieBarTitle(FZStrings.string("feedzzie.myIdeas.title"), subtitle: nil)
         .task { await Task { await viewModel.load() }.value }
+        // Pushed from the screen's own state, as "Notifications" opens an
+        // idea: a load that reorders the rows does not close it.
+        .navigationDestination(isPresented: isShowingIdea) {
+            openedIdea
+        }
+    }
+
+    private var isShowingIdea: Binding<Bool> {
+        Binding(
+            get: { viewModel.openedIdea != nil },
+            set: { if !$0 { viewModel.openedIdea = nil } }
+        )
+    }
+
+    @ViewBuilder
+    private var openedIdea: some View {
+        if let idea = viewModel.openedIdea {
+            if let board = viewModel.board {
+                Feedzzie.IdeaDetailView(idea: idea, board: board)
+            } else {
+                Feedzzie.IdeaDetailView(idea: idea)
+            }
+        }
     }
 
     // "What you sent from this iPhone, …": the device's own name.
@@ -113,12 +140,31 @@ struct FZMyIdeasView: View {
                 if index > 0 || !viewModel.unsentIdeas.isEmpty {
                     Divider()
                 }
-                FZMyIdeaRow(idea: idea)
+                row(idea)
             }
         }
         .background(FZMyIdeasSurface.card, in: FZMyIdeasSurface.shape)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("feedzzie.myIdeas.list")
+    }
+
+    // A merged idea whose main idea a read listed opens it, with the list's
+    // disclosure chevron; every other row only says how its idea stands.
+    @ViewBuilder
+    private func row(_ idea: SentIdea) -> some View {
+        if viewModel.ideaOpened(by: idea) != nil {
+            Button {
+                viewModel.open(idea)
+            } label: {
+                FZMyIdeaRow(idea: idea, opens: true)
+                    // The label color, not the button's accent.
+                    .foregroundStyle(Color.primary)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+        } else {
+            FZMyIdeaRow(idea: idea)
+        }
     }
 }
 
@@ -127,21 +173,26 @@ struct FZMyIdeasView: View {
 /// One idea this device sent: its title in full, what the row says under it
 /// (``FZMyIdeaLabel``) and its label, at the trailing edge; at the
 /// accessibility text sizes the label goes under the texts instead of
-/// squeezing them. Nothing to open: the row only says how the idea stands.
-/// An idea that got no answer when it was sent has a row of its own kind, on
-/// top: waiting to send, or not sent.
+/// squeezing them. Only a merged idea's row opens (on the idea it was merged
+/// into), with a disclosure chevron at its trailing edge; the others only say
+/// how the idea stands. An idea that got no answer when it was sent has a row
+/// of its own kind, on top: waiting to send, or not sent.
 @available(iOS 16, macOS 13, *)
 struct FZMyIdeaRow: View {
     let title: String
     let label: FZMyIdeaLabel
     let identifier: String
+    /// Whether the row opens an idea, and shows the chevron that says so.
+    var opens = false
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
-    /// The row of `idea`, sent from this device.
-    init(idea: SentIdea) {
+    /// The row of `idea`, sent from this device; `opens` when a tap opens
+    /// the idea it was merged into.
+    init(idea: SentIdea, opens: Bool = false) {
         title = idea.title ?? ""
         label = FZMyIdeaLabel.label(for: idea)
-        identifier = "feedzzie.myIdeas.row"
+        identifier = opens ? "feedzzie.myIdeas.mergedRow" : "feedzzie.myIdeas.row"
+        self.opens = opens
     }
 
     /// The row of `idea`, waiting to be sent or refused when it was.
@@ -152,6 +203,22 @@ struct FZMyIdeaRow: View {
     }
 
     var body: some View {
+        HStack(spacing: 8) {
+            content
+            if opens {
+                Image(systemName: "chevron.forward")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(.tertiary)
+                    .accessibilityHidden(true)
+            }
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 14)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier(identifier)
+    }
+
+    private var content: some View {
         Group {
             if dynamicTypeSize.isAccessibilitySize {
                 VStack(alignment: .leading, spacing: 8) {
@@ -173,10 +240,6 @@ struct FZMyIdeaRow: View {
                 }
             }
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 14)
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier(identifier)
     }
 
     // Each text as wide as the column. iOS's standard line breaking still
@@ -210,6 +273,7 @@ struct FZMyIdeaRow: View {
         case .inReview: FZInReviewLabel(showsIcon: false)
         case .status(let status): StatusBadge(status)
         case .notPublished: FZNotPublishedLabel()
+        case .merged: FZMyIdeasTextLabel.merged
         case .unsent: FZMyIdeasTextLabel.unsent
         case .notSent: FZMyIdeasTextLabel.notSent
         }
@@ -222,6 +286,7 @@ struct FZMyIdeaRow: View {
         case .inReview: FZInReviewLabel.wordsRun(showsIcon: false)
         case .status(let status): StatusBadge.wordsRun(for: status)
         case .notPublished: FZNotPublishedLabel.wordsRun
+        case .merged: FZMyIdeasTextLabel.merged.wordsRun
         case .unsent: FZMyIdeasTextLabel.unsent.wordsRun
         case .notSent: FZMyIdeasTextLabel.notSent.wordsRun
         }
@@ -230,8 +295,9 @@ struct FZMyIdeaRow: View {
 
 /// A label of "My ideas" in words on its own colours: "Waiting to send" on
 /// the colours of an idea in review (``FZPalette/inReview``), "Not sent" on
-/// those of one not published (``FZPalette/notPublished``). Both read in
-/// light and dark, whatever the host's accent.
+/// those of one not published (``FZPalette/notPublished``), "Merged" on
+/// those of the board's "Open" (``FZPalette/merged``), so it never reads as
+/// "Not published". All read in light and dark, whatever the host's accent.
 @available(iOS 16, macOS 13, *)
 struct FZMyIdeasTextLabel: View {
     let key: String
@@ -241,6 +307,10 @@ struct FZMyIdeasTextLabel: View {
     /// "Waiting to send".
     static var unsent: FZMyIdeasTextLabel {
         FZMyIdeasTextLabel(key: "feedzzie.myIdeas.unsent", colors: FZPalette.inReview, identifier: "feedzzie.myIdeas.unsent")
+    }
+    /// "Merged".
+    static var merged: FZMyIdeasTextLabel {
+        FZMyIdeasTextLabel(key: "feedzzie.myIdeas.merged", colors: FZPalette.merged, identifier: "feedzzie.myIdeas.merged")
     }
     /// "Not sent".
     static var notSent: FZMyIdeasTextLabel {

@@ -8,7 +8,7 @@ notifications on it, and the same board in a sheet.
 | Guide step | In this app |
 |---|---|
 | [1. Requirements](../../docs/integration/ios.md#1-requirements) | iOS 16 deployment target, Swift 6 language mode. |
-| [2. Install the package](../../docs/integration/ios.md#2-install-the-package) | `QuickStart.xcodeproj`: the package, Up to Next Minor Version from 0.4.1, and its product **Feedzzie** in the QuickStart target. |
+| [2. Install the package](../../docs/integration/ios.md#2-install-the-package) | `QuickStart.xcodeproj`: the package, Up to Next Minor Version from 0.4.2, and its product **Feedzzie** in the QuickStart target. |
 | [3](../../docs/integration/ios.md#3-get-your-boards-public-key)–[4. Configure at app start](../../docs/integration/ios.md#4-configure-at-app-start) | [`QuickStart/QuickStartApp.swift`](QuickStart/QuickStartApp.swift): `Feedzzie.configure` and `supportEmail` in the `App`'s `init`. |
 | [5. Show the board](../../docs/integration/ios.md#5-show-the-board), [6. Notifications](../../docs/integration/ios.md#6-notifications) | [`QuickStart/ContentView.swift`](QuickStart/ContentView.swift): the pushed board with `.badge` and `.task`, the sheet with `onDismiss`. |
 | [7. Appearance](../../docs/integration/ios.md#7-appearance) | `QuickStartApp.swift`: a teal and mint accent, rounded type. |
@@ -17,7 +17,7 @@ notifications on it, and the same board in a sheet.
 
 The project references the package at
 `https://github.com/mikeastwoody/feedzziekit`, this repository, Up to Next
-Minor Version from 0.4.1. An app adds it from the URL in the guide's step 2.
+Minor Version from 0.4.2. An app adds it from the URL in the guide's step 2.
 
 ## Run it
 

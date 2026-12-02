@@ -55,6 +55,11 @@ enum FZPalette {
         darkInk: FZRGB(rgb: 0xD1D1D6), darkFill: FZRGB(rgb: 0x2C2C2E)
     )
 
+    /// The label of an idea the user sent that the team merged into another
+    /// ("My ideas"): the board's "Open" blue, an idea that lives on, never
+    /// the grey of one not published.
+    static var merged: LabelColors { label(for: .open) }
+
     /// The secondary text of "My ideas" (its intro, what each row says under
     /// the title) and the branding footer's wording ("Powered by"): the
     /// design's #A1A1A6 in dark, and #6C6C70 in light, where the system's

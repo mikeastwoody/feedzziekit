@@ -14,7 +14,8 @@ struct SentIdea: Codable, Sendable, Hashable, Identifiable {
         /// Approved and public on the board.
         case published
         /// Not on the board: rejected, deleted or made private
-        /// (`GET /api/widget/ideas/status` answers `gone`).
+        /// (`GET /api/widget/ideas/status` answers `gone`), or merged into
+        /// another idea when ``SentIdea/mergedInto`` names it.
         case notPublished
         /// Not known yet: an id 0.2.x or 0.3.0 kept without its review state.
         case unknown
@@ -41,6 +42,15 @@ struct SentIdea: Codable, Sendable, Hashable, Identifiable {
     /// Whether the server ever listed it as public, so an idea taken down
     /// later says so instead of "not published".
     var wasPublished: Bool
+    /// The id of the idea the team merged this one into, the last time
+    /// `GET /api/widget/ideas/status` said so (`merged_into`): only for an
+    /// idea ``Review/notPublished``. `nil` for any other idea, and for one
+    /// gone without it, which reads "Not published" as before.
+    var mergedInto: String?
+    /// The title of ``mergedInto``, the last time the server listed it
+    /// (`GET /api/widget/ideas?ids=`); `nil` until then, or when the last
+    /// read did not list it.
+    var mergedIntoTitle: String?
 
     init(
         id: String,
@@ -49,7 +59,9 @@ struct SentIdea: Codable, Sendable, Hashable, Identifiable {
         review: Review,
         status: IdeaStatus? = nil,
         voteCount: Int? = nil,
-        wasPublished: Bool = false
+        wasPublished: Bool = false,
+        mergedInto: String? = nil,
+        mergedIntoTitle: String? = nil
     ) {
         self.id = id
         self.title = title
@@ -58,10 +70,12 @@ struct SentIdea: Codable, Sendable, Hashable, Identifiable {
         self.status = status
         self.voteCount = voteCount
         self.wasPublished = wasPublished
+        self.mergedInto = mergedInto
+        self.mergedIntoTitle = mergedIntoTitle
     }
 
     private enum CodingKeys: String, CodingKey {
-        case id, title, sentAt, review, status, voteCount, wasPublished
+        case id, title, sentAt, review, status, voteCount, wasPublished, mergedInto, mergedIntoTitle
     }
 
     /// Tolerant past the id: a field that does not read takes the value that
@@ -75,11 +89,20 @@ struct SentIdea: Codable, Sendable, Hashable, Identifiable {
         status = try? container.decodeIfPresent(IdeaStatus.self, forKey: .status)
         voteCount = try? container.decodeIfPresent(Int.self, forKey: .voteCount)
         wasPublished = container.value(.wasPublished, or: false)
+        mergedInto = try? container.decodeIfPresent(String.self, forKey: .mergedInto)
+        mergedIntoTitle = try? container.decodeIfPresent(String.self, forKey: .mergedIntoTitle)
     }
 
     /// Whether "My ideas" can draw it: it has a title.
     var isShown: Bool {
         title?.isEmpty == false
+    }
+
+    /// The id of the idea this one was merged into, while it is not published
+    /// and the server said so; `nil` otherwise.
+    var mainIdeaID: String? {
+        guard review == .notPublished, let mergedInto, !mergedInto.isEmpty else { return nil }
+        return mergedInto
     }
 }
 
@@ -93,7 +116,9 @@ struct SentIdea: Codable, Sendable, Hashable, Identifiable {
 /// Like the SDK's other stores it lives in the SDK's own `UserDefaults` suite
 /// (`com.feedzzie.sdk`) under a fully qualified key, and only on this device.
 /// Nothing in it reaches the server but the ideas' ids, to ask how each one
-/// stands (`GET /api/widget/ideas?ids=` and `GET /api/widget/ideas/status`).
+/// stands (`GET /api/widget/ideas?ids=` and `GET /api/widget/ideas/status`),
+/// and the ids of the ideas the team merged them into, to read their titles
+/// (`GET /api/widget/ideas?ids=`).
 /// A host that empties the suite while the app runs empties it too
 /// (``FZSuiteCopy``).
 ///
@@ -145,6 +170,12 @@ final class SentIdeaStore {
     /// sending again. Only in memory.
     var runningLoad: Task<Void, Never>?
 
+    /// The rows of the ideas the team merged ideas kept here into, as the
+    /// last read listed them, by lowercased id: what a merged row opens.
+    /// Only in memory: after a launch, a merged row opens once a load has
+    /// read its main idea again (or the board has listed it).
+    var mainIdeas: [String: Idea] = [:]
+
     private let now: () -> Date
 
     /// - Parameters:
@@ -180,9 +211,17 @@ final class SentIdeaStore {
     }
 
     /// The ids to ask the server about, newest first: every idea kept but
-    /// those not published, a final state.
+    /// those not published, a final state. A merged one is asked about
+    /// again: its main idea can go, and then it is not published.
     var idsToAsk: [String] {
-        ideas.filter { $0.review != .notPublished }.map(\.id)
+        ideas.filter { $0.review != .notPublished || $0.mainIdeaID != nil }.map(\.id)
+    }
+
+    /// The ids of the ideas those kept here were merged into, once each, in
+    /// the order of the ideas merged, newest first.
+    var mainIdeaIDs: [String] {
+        var seen = Set<String>()
+        return ideas.compactMap(\.mainIdeaID).filter { seen.insert($0.lowercased()).inserted }
     }
 
     // MARK: - Sending
@@ -224,6 +263,8 @@ final class SentIdeaStore {
             idea.status = row.status
             idea.voteCount = row.voteCount
             idea.wasPublished = true
+            idea.mergedInto = nil
+            idea.mergedIntoTitle = nil
             if idea != ideas[index] {
                 ideas[index] = idea
                 changed = true
@@ -240,19 +281,33 @@ final class SentIdeaStore {
     /// ones listed). An idea with no title that is pending or gone is
     /// forgotten: the server will never list it with one.
     func update(reviews: [String: IdeaReviewStatus]) {
+        update(reviews: reviews.mapValues { FZIdeaReview(status: $0) })
+    }
+
+    /// Takes in how the review of ideas kept here stands
+    /// (`GET /api/widget/ideas/status`) as the other `update(reviews:)` does,
+    /// and keeps the idea a gone one was merged into (`merged_into`).
+    /// A gone idea without it is not published, as before; one merged into
+    /// another idea than before forgets the other's title.
+    func update(reviews: [String: FZIdeaReview]) {
         guard !reviews.isEmpty else { return }
         let byID = Dictionary(reviews.map { ($0.key.lowercased(), $0.value) }) { _, new in new }
         var kept: [SentIdea] = []
         for var idea in ideas {
-            guard let review = byID[idea.id.lowercased()] else {
+            guard let answer = byID[idea.id.lowercased()] else {
                 kept.append(idea)
                 continue
             }
+            let review = answer.status
             switch review {
             case .pending: idea.review = .inReview
             case .gone: idea.review = .notPublished
             case .approved: idea.review = .published
             }
+            if idea.mergedInto?.lowercased() != answer.mergedInto?.lowercased() {
+                idea.mergedIntoTitle = nil
+            }
+            idea.mergedInto = answer.mergedInto
             if idea.isShown || review == .approved {
                 kept.append(idea)
             }
@@ -260,6 +315,39 @@ final class SentIdeaStore {
         guard kept != ideas else { return }
         ideas = kept
         write()
+    }
+
+    /// Takes in what `GET /api/widget/ideas?ids=` answered for the ideas
+    /// those kept here were merged into, `asked`: each listed one's title, and
+    /// no title for one asked about and not listed. Rows of other ideas are
+    /// ignored. The rows are kept in memory (``mainIdeas``) for the rows to
+    /// open.
+    func update(mainIdeas rows: [Idea], asked: [String]) {
+        let askedIDs = Set(asked.map { $0.lowercased() })
+        guard !askedIDs.isEmpty else { return }
+        let byID = Dictionary(rows.map { ($0.id.lowercased(), $0) }) { _, new in new }
+        for id in askedIDs {
+            mainIdeas[id] = byID[id]
+        }
+        var changed = false
+        var updated = ideas
+        for index in updated.indices {
+            guard let main = updated[index].mainIdeaID?.lowercased(), askedIDs.contains(main) else { continue }
+            let title = byID[main].map(\.title)
+            if updated[index].mergedIntoTitle != title {
+                updated[index].mergedIntoTitle = title
+                changed = true
+            }
+        }
+        guard changed else { return }
+        ideas = updated
+        write()
+    }
+
+    /// The row of the idea `idea` was merged into, as the last read listed
+    /// it; `nil` when it is not merged or no read this session listed it.
+    func mainIdea(of idea: SentIdea) -> Idea? {
+        idea.mainIdeaID.flatMap { mainIdeas[$0.lowercased()] }
     }
 
     // MARK: - Storage

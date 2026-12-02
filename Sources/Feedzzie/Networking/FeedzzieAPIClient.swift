@@ -311,6 +311,16 @@ actor FeedzzieAPIClient {
     ///   limit). Empty → returns `[:]` without a request.
     /// - Returns: a `[ideaId: status]` map, one entry per id asked about.
     func reviewStatus(ideaIds: [String]) async throws -> [String: IdeaReviewStatus] {
+        try await reviews(ideaIds: ideaIds).mapValues(\.status)
+    }
+
+    /// `GET /api/widget/ideas/status`, with the idea each gone one was merged
+    /// into when the server says so (`merged_into`).
+    ///
+    /// - Parameter ideaIds: the ideas to ask about, at most 20 (the server's
+    ///   limit). Empty → returns `[:]` without a request.
+    /// - Returns: a `[ideaId: review]` map, one entry per id asked about.
+    func reviews(ideaIds: [String]) async throws -> [String: FZIdeaReview] {
         guard !ideaIds.isEmpty else { return [:] }
         let endpoint = Endpoint(
             path: "/ideas/status",
@@ -318,7 +328,9 @@ actor FeedzzieAPIClient {
             queryItems: [URLQueryItem(name: "ids", value: ideaIds.joined(separator: ","))]
         )
         let response = try await send(endpoint, as: IdeaReviewStatusResponse.self)
-        return Dictionary(response.ideas.map { ($0.id, $0.status ?? .pending) }) { _, new in new }
+        return Dictionary(response.ideas.map {
+            ($0.id, FZIdeaReview(status: $0.status ?? .pending, mergedInto: $0.mergedInto))
+        }) { _, new in new }
     }
 
     /// `GET /api/widget/votes` — whether this user has voted on an idea.
@@ -952,12 +964,45 @@ private struct IdeaEnvelope: Decodable {
     let pending: Bool?
 }
 
-/// Response for `GET /api/widget/ideas/status`: `{ "ideas": [{ "id", "status" }] }`.
+/// How the team's review of one idea stands, from
+/// `GET /api/widget/ideas/status`: its status and, for an idea the team
+/// merged into another, that other idea's id.
+struct FZIdeaReview: Sendable, Hashable {
+    let status: IdeaReviewStatus
+    /// The id of the idea this one was merged into (`merged_into`): only for
+    /// a gone idea whose main idea the board shows. `nil` when the server
+    /// leaves it out, sends `null`, an empty string or something else than a
+    /// string, and for any other status.
+    let mergedInto: String?
+
+    init(status: IdeaReviewStatus, mergedInto: String? = nil) {
+        self.status = status
+        let trimmed = mergedInto?.trimmingCharacters(in: .whitespacesAndNewlines)
+        self.mergedInto = status == .gone && trimmed?.isEmpty == false ? trimmed : nil
+    }
+}
+
+/// Response for `GET /api/widget/ideas/status`:
+/// `{ "ideas": [{ "id", "status", "merged_into"? }] }`.
 private struct IdeaReviewStatusResponse: Decodable {
     struct Entry: Decodable {
         let id: String
         /// Read as ``IdeaReviewStatus/pending`` when the server leaves it out.
         let status: IdeaReviewStatus?
+        /// `nil` when missing, `null` or not a string: it never costs the
+        /// entry, which reads as before.
+        let mergedInto: String?
+
+        private enum CodingKeys: String, CodingKey {
+            case id, status, mergedInto
+        }
+
+        init(from decoder: any Decoder) throws {
+            let container = try decoder.container(keyedBy: CodingKeys.self)
+            id = try container.decode(String.self, forKey: .id)
+            status = try container.decodeIfPresent(IdeaReviewStatus.self, forKey: .status)
+            mergedInto = try? container.decodeIfPresent(String.self, forKey: .mergedInto)
+        }
     }
 
     let ideas: [Entry]

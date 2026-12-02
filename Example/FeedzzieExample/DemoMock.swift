@@ -751,12 +751,21 @@ final class DemoMockURLProtocol: URLProtocol, @unchecked Sendable {
         let pending = isFutureServer ? "needs_changes" : "pending"
         func status(of id: String) -> String {
             switch id.lowercased() {
-            case DemoMyIdeas.rejectedID: return "gone"
+            case DemoMyIdeas.rejectedID, DemoMyIdeas.mergedID, DemoMyIdeas.mergedHiddenID: return "gone"
             case DemoMyIdeas.publicID: return "approved"
             default: return pending
             }
         }
-        let object = ["ideas": ids.map { ["id": String($0), "status": status(of: String($0))] }]
+        // `FZ_DEMO_MY_IDEAS=merged` (``DemoMyIdeas``): the merged ones say which
+        // idea they were merged into (`merged_into`); the rejected one sends
+        // `merged_into: null`, which reads as no merge.
+        let object = ["ideas": ids.map { id -> [String: Any] in
+            var entry: [String: Any] = ["id": String(id), "status": status(of: String(id))]
+            if DemoMyIdeas.isMerged, let main = DemoMyIdeas.mergedInto[String(id).lowercased()] {
+                entry["merged_into"] = main.map { $0 as Any } ?? NSNull()
+            }
+            return entry
+        }]
         let data = (try? JSONSerialization.data(withJSONObject: object)) ?? Data()
         return String(decoding: data, as: UTF8.self)
     }
@@ -803,8 +812,30 @@ enum DemoMyIdeas {
     static let reviewID = "idea-mine-review"
     static let rejectedID = "idea-mine-rejected"
     static let publicID = "idea-mine-templates"
+    /// `FZ_DEMO_MY_IDEAS=merged`: an idea merged into the board's "Dark mode",
+    /// and one merged into an idea the board does not list.
+    static let mergedID = "idea-mine-merged"
+    static let mergedHiddenID = "idea-mine-merged-hidden"
+
+    static var isMerged: Bool { ProcessInfo.processInfo.environment["FZ_DEMO_MY_IDEAS"] == "merged" }
+
+    /// What `GET /api/widget/ideas/status` answers as `merged_into`, by id
+    /// (`nil` → `null`).
+    static let mergedInto: [String: String?] = [
+        mergedID: "idea-dark-mode",
+        mergedHiddenID: "idea-not-on-the-board",
+        rejectedID: nil,
+    ]
 
     private static let titles: [String: [String: String]] = [
+        mergedID: [
+            "es": "Tema nocturno para la app",
+            "en": "Night theme for the app",
+        ],
+        mergedHiddenID: [
+            "es": "Colores más tranquilos",
+            "en": "Calmer colors",
+        ],
         reviewID: [
             "es": "Recordatorio que se adapte a mi horario",
             "de": "Erinnerung, die zu meinem Tagesablauf passt",
@@ -829,6 +860,19 @@ enum DemoMyIdeas {
 
     /// Writes the three ideas as 0.3.0 kept them, when the launch asks for it.
     static func seedIfAsked() {
+        if isMerged, let suite = UserDefaults(suiteName: "com.feedzzie.sdk") {
+            let now = Date()
+            let pending: [[String: Any]] = [
+                ["id": mergedID, "title": title(mergedID), "submittedAt": now.timeIntervalSinceReferenceDate],
+                ["id": mergedHiddenID, "title": title(mergedHiddenID),
+                 "submittedAt": now.addingTimeInterval(-3 * 86_400).timeIntervalSinceReferenceDate],
+                ["id": rejectedID, "title": title(rejectedID),
+                 "submittedAt": now.addingTimeInterval(-9 * 86_400).timeIntervalSinceReferenceDate],
+            ]
+            suite.set(try? JSONSerialization.data(withJSONObject: pending), forKey: "com.feedzzie.sdk.pendingIdeas")
+            suite.set([mergedID, mergedHiddenID, rejectedID], forKey: "com.feedzzie.sdk.ownIdeaIDs")
+            return
+        }
         guard ProcessInfo.processInfo.environment["FZ_DEMO_MY_IDEAS"] == "mixed",
               let suite = UserDefaults(suiteName: "com.feedzzie.sdk")
         else { return }

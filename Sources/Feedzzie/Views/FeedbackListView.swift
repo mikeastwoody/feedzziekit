@@ -200,7 +200,7 @@ extension Feedzzie {
                         .onDisappear { if openIdeaID == idea.id { openIdeaID = nil } }
                 }
                 .navigationDestination(isPresented: $isShowingMyIdeas) {
-                    FZMyIdeasView()
+                    FZMyIdeasView(board: viewModel)
                 }
                 .navigationDestination(isPresented: $isShowingNotifications) {
                     FZNotificationsView(board: viewModel, tint: tint)

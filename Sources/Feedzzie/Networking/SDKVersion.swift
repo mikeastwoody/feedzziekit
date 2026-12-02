@@ -11,7 +11,7 @@ import Foundation
 enum FZSDKVersion {
     /// This release of FeedzzieKit, as its tag and its newest `CHANGELOG.md`
     /// section name it.
-    static let current = "0.4.1"
+    static let current = "0.4.2"
 
     /// The request header that carries ``current``.
     static let header = "X-Feedzzie-SDK-Version"

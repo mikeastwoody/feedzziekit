@@ -6,6 +6,28 @@ entries before it are kept as history.
 
 ## [Unreleased]
 
+## [0.4.2] - 2026-12-02
+
+"My ideas" says when the team merged an idea into another, and opens that
+idea.
+
+### Added
+
+- **An idea the person sent that the team merged into another idea** reads
+  "Merged into “Dark mode”" in "My ideas", with the other idea's title, and the
+  label "Merged", instead of "Not published". A tap on that row opens the idea
+  it was merged into, where its votes and comments went, as a tap on the
+  board does; the other rows still open nothing. Until the device has read the
+  other idea's title (offline, or the read failed) the row says "Merged into
+  another idea". New texts in every language the SDK ships.
+- The SDK reads the optional `merged_into` of `GET /api/widget/ideas/status`
+  (feedzzie.com sends it for a merged idea whose main idea the board shows),
+  keeps that id and the main idea's title with the idea in the
+  `com.feedzzie.sdk` suite, and reads the title with
+  `GET /api/widget/ideas?ids=`, one more read per 20 merged-into ideas when
+  there are any. Without `merged_into` an idea gone is "Not published", as
+  before. The public API is the same.
+
 ## [0.4.1] - 2026-11-26
 
 Erasing the SDK's data while the app runs now really erases it.
