@@ -1,0 +1,49 @@
+name: Bug report
+description: Something in FeedzzieKit does not work as the README describes.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting a bug. A security problem does not go here: report it privately, as [SECURITY.md](https://github.com/mikeastwoody/feedzziekit/blob/main/SECURITY.md) explains.
+
+        Leave out API keys and personal data.
+  - type: input
+    id: sdk-version
+    attributes:
+      label: FeedzzieKit version
+      description: Shown next to the package in Xcode's Package Dependencies list, or in your app's `Package.resolved`.
+      placeholder: "0.4.2"
+    validations:
+      required: true
+  - type: input
+    id: os-version
+    attributes:
+      label: iOS or macOS version
+      description: And whether it happens on a device, a simulator or both.
+      placeholder: "iOS 26.1, iPhone simulator"
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: The smallest steps or code that show the problem.
+      placeholder: |
+        1. Configure the SDK with ...
+        2. Open the board and ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected result
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual result
+      description: What happened instead. Add error messages, logs or screenshots if you have them.
+    validations:
+      required: true

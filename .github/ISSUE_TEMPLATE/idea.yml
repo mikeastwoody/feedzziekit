@@ -1,0 +1,15 @@
+name: Idea
+description: A new feature or a change to FeedzzieKit.
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Ideas are collected on the public board, https://feedzzie.com/mikeastwood/feedzzie, where others can vote on them. Search it first: if your idea is there, vote for it instead of opening an issue. You can also post a new idea there.
+  - type: textarea
+    id: idea
+    attributes:
+      label: The idea
+      description: What should FeedzzieKit do, and what would it let you do?
+    validations:
+      required: true

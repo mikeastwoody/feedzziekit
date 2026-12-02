@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a security problem
+    url: https://github.com/mikeastwoody/feedzziekit/security/advisories/new
+    about: Report it privately, never in an issue. See SECURITY.md.
+  - name: Ideas board
+    url: https://feedzzie.com/mikeastwood/feedzzie
+    about: Suggest an idea, or vote on the ideas others have posted.
