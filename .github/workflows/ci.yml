@@ -1,0 +1,89 @@
+name: CI
+
+# One job, always on a GitHub-hosted macOS runner (`macos-15`). The workflow
+# names no other runner, so no repository, fork or event can send it anywhere
+# else.
+#
+# Every run tests on macOS and compiles for the iOS Simulator (scripts/ci.sh),
+# with the Xcodes pinned in .github/xcode-versions: the tests with Xcode 16.0,
+# which carries Swift 6.0, the declared floor (swift-tools-version:6.0), and
+# the iOS build with Xcode 16.4, the oldest on the image with an iOS Simulator
+# runtime installed.
+
+on:
+  pull_request:
+  workflow_dispatch:
+  # Every release tag is tested.
+  push:
+    tags: ['*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Build & Test (Swift 6)
+    runs-on: macos-15
+    # Without a bound a stuck job would run for the 360-minute default.
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Detect documentation-only changes
+        id: changes
+        # A pull request that only touches `*.md` files reports
+        # green without building or testing. A manual run always tests.
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          docs_only=false
+          if [ "$EVENT" = pull_request ]; then
+            changed=$(git diff --no-renames --name-only "$BASE_SHA...$HEAD_SHA")
+            echo "Changed files:"
+            echo "$changed"
+            if [ -n "$changed" ] && ! echo "$changed" | grep -vE '\.md$' >/dev/null; then
+              docs_only=true
+            fi
+          fi
+          echo "docs_only=$docs_only"
+          echo "docs_only=$docs_only" >> "$GITHUB_OUTPUT"
+
+      - name: Check Xcode
+        # The toolchain is part of what a green run means, so it is pinned in
+        # .github/xcode-versions: select the pinned Xcode for the tests, check
+        # it and the one for the iOS build, and hand the second to
+        # scripts/ci.sh in CI_IOS_DEVELOPER_DIR.
+        run: |
+          pins=.github/xcode-versions
+          pin() { sed -n "s/^$1=//p" "$pins"; }
+          check() {
+            want_version=$(pin "$1.version")
+            want_build=$(pin "$1.build")
+            got=$(DEVELOPER_DIR="$(pin "$1.path")/Contents/Developer" xcodebuild -version)
+            echo "$got"
+            if [ "$got" != "$(printf '%s\nBuild version %s' "$want_version" "$want_build")" ]; then
+              echo "::error file=.github/xcode-versions::Expected $want_version (build $want_build) for $1, but xcodebuild -version printed the output above. If the runner image changed, edit $1.path, $1.version and $1.build in .github/xcode-versions."
+              exit 1
+            fi
+            echo "Xcode matches the $1 pin in $pins"
+          }
+          sudo xcode-select -s "$(pin hosted.path)"
+          check hosted
+          check ios
+          echo "CI_IOS_DEVELOPER_DIR=$(pin ios.path)/Contents/Developer" >> "$GITHUB_ENV"
+
+      - name: Swift version
+        run: swift --version
+
+      - name: Test
+        if: steps.changes.outputs.docs_only != 'true'
+        timeout-minutes: 30
+        run: scripts/ci.sh

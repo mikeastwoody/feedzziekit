@@ -1,0 +1,16 @@
+# Tests that may skip on macOS, in CI and locally (scripts/ci.sh).
+# The iOS Simulator run (scripts/ci-ios.sh) has its own list,
+# scripts/allowed-skipped-tests-ios.txt.
+# scripts/check-skipped-tests.sh fails the run when any other test skips.
+# One test per line, as the result bundle names it, then `#` and the reason.
+
+WholeWordsTests/testALoweredSizeKeepsTheLineLimitsOfTheUsersSize()  # fonts do not follow Dynamic Type on macOS
+WholeWordsTests/testAWordWiderThanItsLineLowersTheSizeInsteadOfSplitting()  # fonts do not follow Dynamic Type on macOS
+WholeWordsTests/testEachTextOfARowTakesItsOwnSize()  # fonts do not follow Dynamic Type on macOS
+
+# CI builds with Xcode 16.0 (Swift 6.0, the declared floor) on macOS 15: no
+# iOS 26 / macOS 26 SDK, so these tests have only their skip branch there.
+SheetAndBoardChromeTests/testToolbarRoleButtonFromIOS26StillShowsItsTitleAsText()  # built without the iOS 26 SDK (Xcode 16)
+SheetAndBoardChromeTests/testForcingTheLegacyDesignTakesThePreIOS26BranchByDefault()  # built without the iOS 26 SDK (Xcode 16)
+FilledInkContrastTests/testTheSubmitSheetsConfirmDrawsItsTitleInWhite()  # built without the iOS 26 SDK (Xcode 16)
+FilledInkContrastTests/testTheBoardsNewIdeaButtonDrawsWhiteOnAFillThatCarriesIt()  # ImageRenderer draws the prominent button only from macOS 27; CI runs macOS 15

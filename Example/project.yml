@@ -1,0 +1,63 @@
+name: FeedzzieExample
+options:
+  bundleIdPrefix: com.feedzzie.example
+  deploymentTarget:
+    iOS: "17.0"
+  createIntermediateGroups: true
+
+packages:
+  Feedzzie:
+    # Local Swift Package one directory up (the repo root).
+    path: ../
+
+targets:
+  FeedzzieExample:
+    type: application
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources:
+      - path: FeedzzieExample
+    dependencies:
+      - package: Feedzzie
+        product: Feedzzie
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.feedzzie.example.app
+        MARKETING_VERSION: "1.0.0"
+        CURRENT_PROJECT_VERSION: "1"
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+        SWIFT_VERSION: "6.0"
+        TARGETED_DEVICE_FAMILY: "1,2"
+        CODE_SIGNING_ALLOWED: NO
+
+  # Walks the board, an idea's detail and the new-idea sheet in the demo app,
+  # and saves their screenshots to FZ_SCREENSHOT_DIR when the run passes it
+  # (xcodebuild: TEST_RUNNER_FZ_SCREENSHOT_DIR=<dir>).
+  FeedzzieExampleUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources:
+      - path: FeedzzieExampleUITests
+    dependencies:
+      - target: FeedzzieExample
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.feedzzie.example.uitests
+        GENERATE_INFOPLIST_FILE: YES
+        SWIFT_VERSION: "6.0"
+        TARGETED_DEVICE_FAMILY: "1,2"
+        TEST_TARGET_NAME: FeedzzieExample
+        CODE_SIGNING_ALLOWED: NO
+
+schemes:
+  FeedzzieExample:
+    build:
+      targets:
+        FeedzzieExample: all
+        FeedzzieExampleUITests: [test]
+    test:
+      targets:
+        - FeedzzieExampleUITests

@@ -1,0 +1,40 @@
+# Swift Package Manager
+.build/
+.swiftpm/
+Packages/
+Package.resolved
+
+# Xcode
+# Example app project is generated from Example/project.yml via xcodegen.
+Example/*.xcodeproj/
+*.xcodeproj/xcuserdata/
+*.xcworkspace/xcuserdata/
+xcuserdata/
+DerivedData/
+*.xcuserstate
+
+# macOS
+.DS_Store
+
+# Misc
+*.log
+
+# Local agent and tool settings: never part of this repository
+.claude/
+CLAUDE.md
+AGENTS.md
+.agents/
+.no-mistakes/
+.no-mistakes.yaml
+.cursor/
+.codex/
+.mcp.json
+.vscode/
+.idea/
+
+# Secrets and signing material
+.env
+.env.*
+*.p8
+*.p12
+*.mobileprovision

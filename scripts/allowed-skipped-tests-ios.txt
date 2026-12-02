@@ -1,0 +1,25 @@
+# Tests that may skip on the iOS Simulator (scripts/ci-ios.sh, CI's "Test iOS"
+# step): the package's tests and the Example app's UI subset.
+# scripts/check-skipped-tests.sh fails the run when any other test skips.
+# One test per line, as the result bundle names it, then `#` and the reason.
+#
+# It is a list of its own, not scripts/allowed-skipped-tests.txt, because the
+# skips allowed there are macOS-only: WholeWordsTests skip on macOS because
+# fonts do not follow Dynamic Type there, and on iOS they must run.
+#
+# Only the Keychain tests: on the iOS Simulator the package's test bundle runs
+# without a host app, so it has no Keychain entitlement and every SecItem call
+# returns errSecMissingEntitlement (-34018). The macOS run (scripts/ci.sh)
+# runs them, with a temporary keychain in CI. Nothing else may skip on iOS:
+# the iOS 17 / iOS 26 guards in FilledInkContrastTests and
+# SheetAndBoardChromeTests pass with the Xcode 27 SDK, and the UI tests have no
+# skips.
+
+AnonymousIdentityTests/testCurrentIDIsAValidUUID()  # no Keychain entitlement without a host app on the iOS Simulator (-34018)
+AnonymousIdentityTests/testCurrentIDReturnsSameValueOnRepeatedCalls()  # no Keychain entitlement without a host app on the iOS Simulator (-34018)
+AnonymousIdentityTests/testDifferentAccountsProduceDifferentIDs()  # no Keychain entitlement without a host app on the iOS Simulator (-34018)
+AnonymousIdentityTests/testResetCausesNewIDToBeGenerated()  # no Keychain entitlement without a host app on the iOS Simulator (-34018)
+AnonymousIdentityTests/testResetReturnsTrueWhenItemExists()  # no Keychain entitlement without a host app on the iOS Simulator (-34018)
+AnonymousIdentityTests/testResetReturnsTrueWhenNoItemExists()  # no Keychain entitlement without a host app on the iOS Simulator (-34018)
+AnonymousIdentityTests/testSeparateInstancesWithSameServiceAndAccountShareID()  # no Keychain entitlement without a host app on the iOS Simulator (-34018)
+UpgradeFrom024Tests/testAnIDStoredBy024AsksForTheSameVotes()  # no Keychain entitlement without a host app on the iOS Simulator (-34018)

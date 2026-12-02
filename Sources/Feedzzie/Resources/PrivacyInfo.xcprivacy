@@ -1,0 +1,168 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!--
+	  Feedzzie privacy manifest. Every entry below is backed by the code:
+
+	  Tracking: none. The SDK has no advertising, no third-party SDKs and no
+	  cross-app identifiers; it only talks to the org's own Feedzzie backend.
+
+	  Required Reason API: UserDefaults, reason CA92.1 (the SDK reads/writes its
+	  own values only, under the "com.feedzzie.sdk" suite:
+	  Identity/SubscriptionStore.swift keeps the followed-idea ids,
+	  Identity/BoardModerationStore.swift the reported ideas, blocked authors,
+	  sent idea ids and agreed rules, Identity/PendingIdeaStore.swift the
+	  ideas this device sent that await review, so it can show them, and
+	  Identity/SentIdeaStore.swift every idea this device sent (its id, title,
+	  date sent and the board status and votes last seen), for "My ideas";
+	  Identity/BoardCopyStore.swift (com.feedzzie.sdk.boardCopy) the board's
+	  first page of public ideas as it last loaded, with no data of the user,
+	  to show it when the server does not answer; and
+	  Identity/UnsentWritesStore.swift (com.feedzzie.sdk.unsentVotes,
+	  com.feedzzie.sdk.unsentIdeas) the votes and ideas that got no answer,
+	  until they are sent again, each for 30 days at most; and
+	  Identity/IdeaUpdateStore.swift (com.feedzzie.sdk.ideaUpdates and
+	  com.feedzzie.sdk.ideaUpdates.notifications) the ids of the ideas this
+	  device sent or the user voted on, with the last board status it knows
+	  of each, 200 at most, and for "Notifications" one entry per change of
+	  those ideas (the idea's id and title, its new status, when the change
+	  was found, and whether the user read it), 200 at most, each read one
+	  for 30 days; of all this, only the ids of
+	  the ideas this device sent or the user voted on are sent, to the org's
+	  Feedzzie backend, to ask how each one stands, and the votes and
+	  ideas waiting, which are the same data as when the user cast or wrote
+	  them, sent later). The anonymous id lives in the
+	  Keychain, which needs no Required Reason entry. No other Required Reason
+	  API (file timestamps, boot time, disk space, active keyboards) is used.
+	  "My ideas" collects no new data type: the ids it sends are those of ideas
+	  the user already sent (Other User Content, below), asked about on the
+	  same read routes as the board's. Nor do "Notifications": the ids they
+	  send are those of ideas the user sent or voted on (Other User Content
+	  and Product Interaction, below), on the same read.
+
+	  Collected data (none used for tracking, all linked: the backend keeps them
+	  on one user record keyed by the anonymous id, which also holds the email,
+	  name and host-app account id; all for App Functionality, and Product
+	  Interaction for Analytics too):
+	  - User ID: the random anonymous id (Identity/AnonymousIdentity.swift) sent
+	    with ideas, votes and comments, plus the optional `custom_id` that
+	    Feedzzie.identify(customID:) forwards, which is the host app's own
+	    account id.
+	  - Product Interaction: the votes the user casts. App Functionality for the
+	    board's count, Analytics for the signal the team reads from it, the same
+	    purposes the Hazlo app declares.
+	  - Other User Content: the ideas and comments the user writes. An idea is
+	    sent in the same request as the email when the user fills that field.
+	  - Email Address / Name: optional email on the submit and vote forms, and
+	    email / name when the host app calls Feedzzie.identify(...).
+	  - Purchase History: `payment_per_month`, only when the host app calls
+	    Feedzzie.updateUser(payment:).
+
+	  The SDK sends the host app's bundle identifier (X-Feedzzie-Bundle-Id
+	  header) to scope the API key, and its own version (X-Feedzzie-SDK-Version
+	  header, Networking/SDKVersion.swift): the version of FeedzzieKit, the same
+	  in every app built with that release, never the host app's. It does not
+	  send the app version, a device id, or any location, so none of those are
+	  declared.
+
+	  Hosts: with the production environment the SDK may send the same
+	  requests to a second hostname of the same Feedzzie backend, in another
+	  domain, feedzzie.tryhazlo.app, when it cannot connect to feedzzie.com
+	  (Networking/HostFailover.swift). Same data, same purposes, same
+	  recipient, so nothing above changes; the host app's privacy policy
+	  should name both hosts. Which host answered is kept in memory only.
+	-->
+	<key>NSPrivacyTracking</key>
+	<false/>
+	<key>NSPrivacyTrackingDomains</key>
+	<array/>
+	<key>NSPrivacyCollectedDataTypes</key>
+	<array>
+		<dict>
+			<key>NSPrivacyCollectedDataType</key>
+			<string>NSPrivacyCollectedDataTypeUserID</string>
+			<key>NSPrivacyCollectedDataTypeLinked</key>
+			<true/>
+			<key>NSPrivacyCollectedDataTypeTracking</key>
+			<false/>
+			<key>NSPrivacyCollectedDataTypePurposes</key>
+			<array>
+				<string>NSPrivacyCollectedDataTypePurposeAppFunctionality</string>
+			</array>
+		</dict>
+		<dict>
+			<key>NSPrivacyCollectedDataType</key>
+			<string>NSPrivacyCollectedDataTypeProductInteraction</string>
+			<key>NSPrivacyCollectedDataTypeLinked</key>
+			<true/>
+			<key>NSPrivacyCollectedDataTypeTracking</key>
+			<false/>
+			<key>NSPrivacyCollectedDataTypePurposes</key>
+			<array>
+				<string>NSPrivacyCollectedDataTypePurposeAppFunctionality</string>
+				<string>NSPrivacyCollectedDataTypePurposeAnalytics</string>
+			</array>
+		</dict>
+		<dict>
+			<key>NSPrivacyCollectedDataType</key>
+			<string>NSPrivacyCollectedDataTypeOtherUserContent</string>
+			<key>NSPrivacyCollectedDataTypeLinked</key>
+			<true/>
+			<key>NSPrivacyCollectedDataTypeTracking</key>
+			<false/>
+			<key>NSPrivacyCollectedDataTypePurposes</key>
+			<array>
+				<string>NSPrivacyCollectedDataTypePurposeAppFunctionality</string>
+			</array>
+		</dict>
+		<dict>
+			<key>NSPrivacyCollectedDataType</key>
+			<string>NSPrivacyCollectedDataTypeEmailAddress</string>
+			<key>NSPrivacyCollectedDataTypeLinked</key>
+			<true/>
+			<key>NSPrivacyCollectedDataTypeTracking</key>
+			<false/>
+			<key>NSPrivacyCollectedDataTypePurposes</key>
+			<array>
+				<string>NSPrivacyCollectedDataTypePurposeAppFunctionality</string>
+			</array>
+		</dict>
+		<dict>
+			<key>NSPrivacyCollectedDataType</key>
+			<string>NSPrivacyCollectedDataTypeName</string>
+			<key>NSPrivacyCollectedDataTypeLinked</key>
+			<true/>
+			<key>NSPrivacyCollectedDataTypeTracking</key>
+			<false/>
+			<key>NSPrivacyCollectedDataTypePurposes</key>
+			<array>
+				<string>NSPrivacyCollectedDataTypePurposeAppFunctionality</string>
+			</array>
+		</dict>
+		<dict>
+			<key>NSPrivacyCollectedDataType</key>
+			<string>NSPrivacyCollectedDataTypePurchaseHistory</string>
+			<key>NSPrivacyCollectedDataTypeLinked</key>
+			<true/>
+			<key>NSPrivacyCollectedDataTypeTracking</key>
+			<false/>
+			<key>NSPrivacyCollectedDataTypePurposes</key>
+			<array>
+				<string>NSPrivacyCollectedDataTypePurposeAppFunctionality</string>
+			</array>
+		</dict>
+	</array>
+	<key>NSPrivacyAccessedAPITypes</key>
+	<array>
+		<dict>
+			<key>NSPrivacyAccessedAPIType</key>
+			<string>NSPrivacyAccessedAPICategoryUserDefaults</string>
+			<key>NSPrivacyAccessedAPITypeReasons</key>
+			<array>
+				<string>CA92.1</string>
+			</array>
+		</dict>
+	</array>
+</dict>
+</plist>

@@ -1,0 +1,19 @@
+# The Xcode that CI expects. Read by the "Check Xcode" step in
+# workflows/ci.yml, which fails when `xcodebuild -version` prints anything else
+# for either pin.
+#
+# hosted: the GitHub-hosted macos-15 runner, for the macOS tests. Xcode 16.0
+# is the oldest 16.x on the image and carries Swift 6.0, the declared floor
+# (swift-tools-version:6.0).
+#
+# ios: the same runner, for the iOS Simulator build. Since Xcode 16, xcodebuild
+# needs an iOS Simulator runtime installed even for a generic destination, and
+# the image has none for Xcode 16.0 (iOS 18.0). Xcode 16.4 is the oldest Xcode
+# on the image whose runtime is installed (iOS 18.5).
+# Source: https://github.com/actions/runner-images/blob/main/images/macos/macos-15-Readme.md
+hosted.path=/Applications/Xcode_16.app
+hosted.version=Xcode 16.0
+hosted.build=16A242d
+ios.path=/Applications/Xcode_16.4.app
+ios.version=Xcode 16.4
+ios.build=16F6
