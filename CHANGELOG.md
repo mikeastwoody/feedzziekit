@@ -6,6 +6,58 @@ entries before it are kept as history.
 
 ## [Unreleased]
 
+## [0.4.3] - 2026-12-30
+
+On the Mac, the anonymous id no longer makes macOS ask for the keychain's
+password and the new-idea form is grouped; everywhere, the board's counts leave
+out the ideas this device hides.
+
+### Added
+
+- **How to contribute:** `CONTRIBUTING.md` says how to report a bug, suggest an
+  idea and propose a change, and that a pull request is read as a proposal that,
+  if accepted, lands in the next version credited to its author. Issue forms for
+  bug reports and ideas, a pull request template, and links to the private
+  vulnerability report and the ideas board when opening an issue. The README's
+  Development section points to it. The SDK does not change.
+- **The demo video's taps as a UI test:** `FeedzzieDemoVideoUITests` opens the
+  board from the Example's About screen (`FZ_DEMO_SCREEN=about`), votes, sends
+  an idea and opens "My ideas" (`FZ_DEMO_MY_IDEAS=video`: only the idea merged
+  into "Dark mode"), with pauses for a recording. It runs only with
+  `FZ_RECORD_DEMO_VIDEO=1`, and CI does not run it. The SDK does not change.
+
+### Changed
+
+- **On macOS the anonymous id lives in the app's data-protection keychain**,
+  not the login keychain, so a Mac app no longer makes macOS ask for the
+  keychain's password. An id already in the login keychain moves over on first
+  read, so nobody loses their ideas. An unsigned or ad hoc build, which macOS
+  refuses the data-protection keychain (`errSecMissingEntitlement`), stores
+  nothing and uses a fresh id per call, as with no Keychain. iOS is unchanged.
+  The SDK asks for no new data.
+- **The new-idea form on macOS is grouped**, as on iOS: each field takes the
+  width of its row, with the section titles above, instead of labels in a
+  column beside narrow fields. The branding footer keeps its place at the
+  bottom. iOS does not change.
+- **Install from `https://github.com/mikeastwoody/feedzziekit`**, Up to Next
+  Minor Version from 0.4.2 (`.upToNextMinor(from: "0.4.2")` with
+  `.product(name: "Feedzzie", package: "feedzziekit")`): the README, the
+  integration guide and the QuickStart sample say so, and `SECURITY.md` links
+  to that repository's private vulnerability reports. The license holder is
+  Feedzzie. The guide's "Erase what the SDK keeps" now says what 0.4.1
+  changed: what the app erases while it runs stays erased. The SDK does not
+  change.
+- CI on a GitHub-hosted runner compiles for the iOS Simulator with Xcode 16.4 (Xcode 16.0 has no iOS Simulator runtime there); the macOS tests stay on Xcode 16.0, and the README's "CI toolchain" line says so.
+
+### Fixed
+
+- **The board's counts leave out the ideas this device hides**, by a blocked
+  author or reported by the person: the numbers on the status tabs and the
+  "12 ideas" under the title no longer count them, so "Open (5)" no longer
+  sits above four rows. A hidden idea on a page not loaded yet still counts
+  until it loads, since only then does the device know its author. Nothing new
+  is stored or sent.
+
 ## [0.4.2] - 2026-12-02
 
 "My ideas" says when the team merged an idea into another, and opens that

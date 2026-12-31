@@ -5,22 +5,25 @@
 #   scripts/ci-keychain.sh create <home>
 #   scripts/ci-keychain.sh delete <home>
 #
-# Why: a CI runner may run its jobs in a security session where the login
-# keychain is locked and cannot prompt, so every SecItem call fails with
-# errSecInteractionNotAllowed (-25308) and the tests that need the Keychain
-# skip. The tests get a keychain of their own instead of the account's.
+# Why: a self-hosted runner that runs as a user account but in its own
+# security session (its LaunchAgent sets SessionCreate) finds that account's
+# login keychain locked, and it cannot prompt, so every SecItem call fails
+# with errSecInteractionNotAllowed (-25308) and the tests that need the
+# Keychain skip. That same isolation keeps job code away from the account's
+# credentials, so the fix is not to reach that keychain.
 #
 # Where: only in a security session that cannot show a Keychain dialog. In a
-# logged-in desktop session, a process whose code signature differs from the
-# one that saved an item, such as an executable rebuilt since, would ask on
-# screen for this keychain's password, which is random and known to no one. So
-# `create` refuses unless it runs in CI, in a session without graphic access. A
-# GitHub-hosted runner is a throwaway VM that nobody watches, so its session is
-# not checked. It is recognised by RUNNER_ENVIRONMENT=github-hosted together
-# with the account the job runs as: `runner` on GitHub's macOS images
-# (/Users/runner in actions/runner-images). Any process can set the variables,
-# but not its account, so on any other machine the check still runs. `delete`
-# runs anywhere, so cleanup always can.
+# login session, a process whose code signature differs from the one that
+# saved an item, such as an executable rebuilt since, asks on screen for this
+# keychain's password, which is random and known to no one, and the dialog
+# waits there until someone dismisses it. So `create` refuses unless it runs
+# in CI, in a session without graphic access. A GitHub-hosted runner is a
+# throwaway VM that nobody watches, so its session is not checked. It is
+# recognised by RUNNER_ENVIRONMENT=github-hosted together with the account the
+# job runs as: `runner` on GitHub's macOS images (/Users/runner in
+# actions/runner-images). Any process can set the variables, but not its
+# account, so in a person's own session the check still runs. `delete` runs
+# anywhere, so cleanup always can.
 #
 # How: `security` and the test runner keep their keychain search list and
 # default keychain in the user preference domain, read from
@@ -30,7 +33,7 @@
 # live there, and the account's own preferences are never written.
 # scripts/ci.sh passes the same HOME to the test runner (TEST_RUNNER_HOME), so
 # the tests' SecItem calls land in this keychain. `create` and `delete` both
-# check that the account's search list and default keychain are unchanged.
+# check that the account's own search list and default keychain are unchanged.
 set -euo pipefail
 
 usage() {
@@ -47,23 +50,23 @@ case "$home" in
 *) usage ;;
 esac
 keychain="$home/Library/Keychains/feedzzie-ci.keychain-db"
-snapshot="$home/account-keychain-preferences.txt"
+snapshot="$home/owner-keychain-preferences.txt"
 
-# The account's user-domain search list and default keychain, read with its
-# own HOME. Read-only.
-account_preferences() {
+# The account's own user-domain search list and default keychain, read with
+# its real HOME. Read-only.
+owner_preferences() {
     security list-keychains -d user
     security default-keychain -d user
 }
 
-# Fails when the account's preferences differ from the snapshot taken by
+# Fails when the account's own preferences differ from the snapshot taken by
 # `create`.
-check_account_preferences() {
-    if ! account_preferences | diff -u "$snapshot" - >&2; then
-        echo "error: the account's keychain search list or default keychain changed" >&2
+check_owner_preferences() {
+    if ! owner_preferences | diff -u "$snapshot" - >&2; then
+        echo "error: the account's own keychain search list or default keychain changed" >&2
         exit 1
     fi
-    echo "The account's keychain search list and default keychain are unchanged:"
+    echo "The account's own keychain search list and default keychain are unchanged:"
     sed 's/^/  /' "$snapshot"
 }
 
@@ -71,7 +74,7 @@ check_account_preferences() {
 # dialog (see "Where" above).
 check_session() {
     if [ "${GITHUB_ACTIONS:-}" != true ]; then
-        echo "error: $0 create runs only in CI (GITHUB_ACTIONS=true): a keychain made in a logged-in desktop session can ask for its password on screen. Run Keychain code through the tests (scripts/ci.sh)." >&2
+        echo "error: $0 create runs only in CI (GITHUB_ACTIONS=true): a keychain made in a login session can ask for its password on screen. Run Keychain code through the tests (scripts/ci.sh)." >&2
         exit 1
     fi
     if [ "${RUNNER_ENVIRONMENT:-}" = github-hosted ] && [ "$(id -un)" = runner ]; then
@@ -105,7 +108,7 @@ create)
     check_session
     [ ! -e "$home" ] || { echo "error: $home already exists" >&2; exit 1; }
     mkdir -p "$home/Library/Keychains" "$home/Library/Preferences"
-    account_preferences > "$snapshot"
+    owner_preferences > "$snapshot"
 
     # A random password: the keychain holds only the tests' items and is
     # deleted at the end of the run.
@@ -122,7 +125,7 @@ create)
         echo "Its search list and default keychain (HOME=$home):"
         HOME=$home security list-keychains -d user | sed 's/^/  /'
         HOME=$home security default-keychain -d user | sed 's/^/  /'
-        check_account_preferences
+        check_owner_preferences
     } >&2
     ;;
 delete)
@@ -131,7 +134,7 @@ delete)
         echo "Deleted the temporary keychain $keychain" >&2
     fi
     if [ -f "$snapshot" ]; then
-        check_account_preferences >&2
+        check_owner_preferences >&2
     fi
     rm -rf "$home"
     ;;

@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # Fails when a test skipped that is not on the allow-list. Called by
-# scripts/ci.sh after `xcodebuild test`, so CI and local runs both use it,
+# scripts/ci.sh after `xcodebuild test`, so CI and local runs both run it,
 # and by scripts/ci-ios.sh on each iOS result bundle, with the iOS allow-list.
 #
 #   scripts/check-skipped-tests.sh <result bundle> [allow-list]
 #
-# A green run that skips tests nobody reads is a false green: a line such as
-# "531 tests, 10 skipped" can hide a whole group of tests that never ran.
-# Every skip must be expected, with its reason in
+# A green run that skips tests nobody reads is a false green: a runner whose
+# Keychain is unusable skips every Keychain test and still reports a green
+# total. Every skip must be expected, with its reason in
 # scripts/allowed-skipped-tests.txt.
 set -euo pipefail
 

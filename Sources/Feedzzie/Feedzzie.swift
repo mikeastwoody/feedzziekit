@@ -10,8 +10,8 @@ import Foundation
 /// Feedzzie.config.emailField = .optional
 /// ```
 ///
-/// The SPM module and this entry type share the name `Feedzzie`, so
-/// consumers write `import Feedzzie` then `Feedzzie.configure(...)`.
+/// The SPM module and this entry type share the name `Feedzzie`: consumers
+/// write `import Feedzzie` then `Feedzzie.configure(...)`.
 /// UI views are nested on this type (``FeedbackListView``) and read ``theme``,
 /// ``config`` and the internal runtime exposed here.
 ///

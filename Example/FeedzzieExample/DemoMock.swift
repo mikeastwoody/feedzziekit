@@ -817,7 +817,12 @@ enum DemoMyIdeas {
     static let mergedID = "idea-mine-merged"
     static let mergedHiddenID = "idea-mine-merged-hidden"
 
-    static var isMerged: Bool { ProcessInfo.processInfo.environment["FZ_DEMO_MY_IDEAS"] == "merged" }
+    /// `FZ_DEMO_MY_IDEAS=video`: only the idea merged into "Dark mode", for
+    /// the SDK's demo video (`FeedzzieDemoVideoUITests`), whose "My ideas"
+    /// shows it next to the idea the video sends.
+    static var isVideo: Bool { ProcessInfo.processInfo.environment["FZ_DEMO_MY_IDEAS"] == "video" }
+
+    static var isMerged: Bool { ProcessInfo.processInfo.environment["FZ_DEMO_MY_IDEAS"] == "merged" || isVideo }
 
     /// What `GET /api/widget/ideas/status` answers as `merged_into`, by id
     /// (`nil` → `null`).
@@ -862,15 +867,18 @@ enum DemoMyIdeas {
     static func seedIfAsked() {
         if isMerged, let suite = UserDefaults(suiteName: "com.feedzzie.sdk") {
             let now = Date()
-            let pending: [[String: Any]] = [
+            var pending: [[String: Any]] = [
                 ["id": mergedID, "title": title(mergedID), "submittedAt": now.timeIntervalSinceReferenceDate],
                 ["id": mergedHiddenID, "title": title(mergedHiddenID),
                  "submittedAt": now.addingTimeInterval(-3 * 86_400).timeIntervalSinceReferenceDate],
                 ["id": rejectedID, "title": title(rejectedID),
                  "submittedAt": now.addingTimeInterval(-9 * 86_400).timeIntervalSinceReferenceDate],
             ]
+            if isVideo {
+                pending = Array(pending.prefix(1))
+            }
             suite.set(try? JSONSerialization.data(withJSONObject: pending), forKey: "com.feedzzie.sdk.pendingIdeas")
-            suite.set([mergedID, mergedHiddenID, rejectedID], forKey: "com.feedzzie.sdk.ownIdeaIDs")
+            suite.set(pending.compactMap { $0["id"] as? String }, forKey: "com.feedzzie.sdk.ownIdeaIDs")
             return
         }
         guard ProcessInfo.processInfo.environment["FZ_DEMO_MY_IDEAS"] == "mixed",

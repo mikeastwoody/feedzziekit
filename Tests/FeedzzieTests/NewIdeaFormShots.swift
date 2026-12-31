@@ -12,7 +12,7 @@ import XCTest
 ///
 /// `ImageRenderer` draws a `Form` blank on macOS (its rows are AppKit views),
 /// so the form is hosted in an off-screen window and drawn with
-/// `cacheDisplay(in:to:)`, in the grouped style of the iOS form.
+/// `cacheDisplay(in:to:)`.
 final class NewIdeaFormShots: XCTestCase {
 
     override func tearDown() {
@@ -74,10 +74,7 @@ final class NewIdeaFormShots: XCTestCase {
     private func render<V: View>(_ view: V, dark: Bool, to url: URL) throws {
         let size = NSSize(width: 420, height: 900)
         let appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
-        // The grouped style is the iOS form's: macOS's own puts the labels
-        // in a column beside the fields.
         let content = view
-            .formStyle(.grouped)
             .frame(width: size.width, height: size.height)
             .background(Color(nsColor: .windowBackgroundColor))
             .environment(\.colorScheme, dark ? .dark : .light)

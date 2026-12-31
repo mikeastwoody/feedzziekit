@@ -1,12 +1,14 @@
 #!/usr/bin/env bash
 # The iOS tests: the package's tests and a subset of the Example app's UI
 # tests, run on an iOS Simulator of their own. Every release is tested this
-# way before it is published. scripts/ci.sh, which CI runs on every pull
-# request, tests on macOS and only compiles for the iOS Simulator.
+# way before it is published. Pull requests run scripts/ci.sh, which tests on
+# macOS and only compiles for the iOS Simulator.
 #
 #   scripts/ci-ios.sh
 #
 # The load rules, which this script follows:
+#   - It takes no lock of its own: on a machine shared with other builds, the
+#     caller serializes it with them (in CI, the job does).
 #   - A simulator starts only while the one-minute load average
 #     (`sysctl -n vm.loadavg`) is under 20. The script waits up to 20 minutes
 #     for it to drop, then fails without starting one.
@@ -44,6 +46,8 @@ ALLOWLIST=scripts/allowed-skipped-tests-ios.txt
 # but their screenshot tests (several minutes each), and the board's smoke
 # tests: pushed and closed, a board that cannot load, the detail's vote and
 # menu, the new-idea sheet, and submit, block and report.
+# FeedzzieDemoVideoUITests is left out on purpose: it records the demo video,
+# with pauses, and skips without FZ_RECORD_DEMO_VIDEO=1.
 UI_TESTS=(
     FeedzzieOfflineUITests/testWithNoNetworkTheBoardShowsItsCopyAndKeepsAVoteAndAnIdea
     FeedzzieOfflineUITests/testWithASlowServerTheBoardWaitsThenShowsItsCopy
@@ -97,7 +101,7 @@ while :; do
     fi
     waited=$(($(date +%s) - started))
     if [ "$waited" -ge "$LOAD_WAIT_SECONDS" ]; then
-        error "the Mac's one-minute load average was still $load (limit $MAX_LOAD) after ${LOAD_WAIT_SECONDS}s, so no simulator was started. Run it again when the Mac is quieter."
+        error "the one-minute load average was still $load (limit $MAX_LOAD) after ${LOAD_WAIT_SECONDS}s, so no simulator was started. Run it again when the machine is quieter."
         exit 1
     fi
     echo "Load average $load is not under $MAX_LOAD; waited ${waited}s of ${LOAD_WAIT_SECONDS}s"

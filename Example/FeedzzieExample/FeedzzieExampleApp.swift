@@ -88,9 +88,9 @@ struct FeedzzieExampleApp: App {
             Feedzzie.config.showBranding = false
         }
         // FZ_LEGACY_DESIGN=1 takes the kit's pre-iOS 26 branch (material tabs
-        // and band, bordered "+", no subtitle) for its screenshots. There is
-        // no iOS 18 runtime on this Mac, so they are an approximation drawn by
-        // iOS 27, which still adds its own scroll edge effects.
+        // and band, bordered "+", no subtitle) for its screenshots. They are
+        // drawn by iOS 27 rather than an iOS 18 runtime, so they are an
+        // approximation: iOS 27 still adds its own scroll edge effects.
         if environment["FZ_LEGACY_DESIGN"] == "1" {
             Feedzzie.forcesLegacyDesign = true
         }

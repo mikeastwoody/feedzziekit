@@ -7,6 +7,13 @@
 WholeWordsTests/testALoweredSizeKeepsTheLineLimitsOfTheUsersSize()  # fonts do not follow Dynamic Type on macOS
 WholeWordsTests/testAWordWiderThanItsLineLowersTheSizeInsteadOfSplitting()  # fonts do not follow Dynamic Type on macOS
 WholeWordsTests/testEachTextOfARowTakesItsOwnSize()  # fonts do not follow Dynamic Type on macOS
+AnonymousIdentityTests/testCurrentIDIsAValidUUID()  # an unsigned test host cannot reach the data-protection keychain on macOS (-34018); AnonymousIdentityMacKeychainTests covers it
+AnonymousIdentityTests/testCurrentIDReturnsSameValueOnRepeatedCalls()  # an unsigned test host cannot reach the data-protection keychain on macOS (-34018); AnonymousIdentityMacKeychainTests covers it
+AnonymousIdentityTests/testDifferentAccountsProduceDifferentIDs()  # an unsigned test host cannot reach the data-protection keychain on macOS (-34018); AnonymousIdentityMacKeychainTests covers it
+AnonymousIdentityTests/testResetCausesNewIDToBeGenerated()  # an unsigned test host cannot reach the data-protection keychain on macOS (-34018); AnonymousIdentityMacKeychainTests covers it
+AnonymousIdentityTests/testResetReturnsTrueWhenItemExists()  # an unsigned test host cannot reach the data-protection keychain on macOS (-34018); AnonymousIdentityMacKeychainTests covers it
+AnonymousIdentityTests/testResetReturnsTrueWhenNoItemExists()  # an unsigned test host cannot reach the data-protection keychain on macOS (-34018); AnonymousIdentityMacKeychainTests covers it
+AnonymousIdentityTests/testSeparateInstancesWithSameServiceAndAccountShareID()  # an unsigned test host cannot reach the data-protection keychain on macOS (-34018); AnonymousIdentityMacKeychainTests covers it
 
 # CI builds with Xcode 16.0 (Swift 6.0, the declared floor) on macOS 15: no
 # iOS 26 / macOS 26 SDK, so these tests have only their skip branch there.

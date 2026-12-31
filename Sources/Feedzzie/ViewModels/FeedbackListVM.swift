@@ -697,13 +697,30 @@ public final class FeedbackListVM: ObservableObject {
     /// The board's status tabs for the last ``counts``: "All" and the
     /// statuses of ``IdeaStatus/flow``.
     var statusTabs: [FZStatusTab] {
-        FZStatusTab.tabs(for: counts)
+        FZStatusTab.tabs(for: visibleCounts)
+    }
+
+    /// ``counts`` less the loaded ideas this device keeps off the board
+    /// (reported, or by a blocked author), each taken from "All" and from its
+    /// own status. The server counts them, so without this a tab reads "Open
+    /// (5)" above four rows. An idea hidden but not loaded yet (on a later
+    /// page, or under another tab) is still counted: only loaded ideas tell
+    /// their status and author. `nil` without ``counts``.
+    var visibleCounts: IdeaCounts? {
+        guard let counts else { return nil }
+        let hidden = ideas.filter { !moderation.isVisible($0) }
+        guard !hidden.isEmpty else { return counts }
+        var byStatus = counts.byStatus
+        for idea in hidden {
+            if let n = byStatus[idea.status] { byStatus[idea.status] = max(0, n - 1) }
+        }
+        return IdeaCounts(all: max(0, counts.all - hidden.count), byStatus: byStatus)
     }
 
     /// The board's subtitle under its title: how many ideas it has in all
     /// ("12 ideas"), from the server's ``counts``; `nil` without them.
     var ideaCountSubtitle: String? {
-        counts.map { FZStrings.format("feedzzie.list.ideaCount", $0.all) }
+        visibleCounts.map { FZStrings.format("feedzzie.list.ideaCount", $0.all) }
     }
 
     /// Shows the board for a new status filter or order at once, from what it

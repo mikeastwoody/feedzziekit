@@ -2,8 +2,8 @@
 
 A Swift Package that embeds a feedback board and roadmap in your iOS / macOS app,
 backed by [Feedzzie](https://feedzzie.com). Users can submit ideas, vote, and
-comment; you get the signal. It ships with a privacy manifest,
-bundled localization, and Keychain-backed anonymous identity from day one.
+comment; you get the signal. It comes with a privacy manifest, bundled
+localization, and Keychain-backed anonymous identity from day one.
 
 - **No external dependencies.** Pure Swift 6, strict concurrency.
 - **Platform floor:** iOS 16 / macOS 13 — networking, models, and the SwiftUI views alike.
@@ -972,7 +972,7 @@ its event when the server confirms it, which can be on a later launch.
 ## Identity & privacy
 
 - The SDK generates an anonymous `UUID` on first launch and persists it in the
-  **Keychain**, so it survives app reinstalls. It is sent in request bodies, or
+  **Keychain** (on macOS, the app's data-protection keychain), so it survives app reinstalls. It is sent in request bodies, or
   in the `X-Widget-Anonymous-Id` header of `GET /votes`, never in a URL, and is
   never exposed in any list response.
 - A **`PrivacyInfo.xcprivacy`** manifest is bundled in the package. It declares
@@ -1132,7 +1132,10 @@ moves. [CHANGELOG.md](CHANGELOG.md) lists what each version changes.
 Simulator, as CI does. `scripts/ci-ios.sh` runs the package's tests and a
 subset of the Example app's UI tests on an iPhone 18 Pro simulator of its own,
 created on the newest iOS runtime installed and deleted at the end (it needs
-`xcodegen` and `jq`). To report a security problem, see
+`xcodegen` and `jq`). The Example's `FeedzzieDemoVideoUITests` drives the
+taps of the SDK's demo video; its header has the commands to record it. To
+report a bug, suggest an idea or propose a change, see
+[CONTRIBUTING.md](CONTRIBUTING.md); to report a security problem, see
 [SECURITY.md](SECURITY.md).
 
 ---

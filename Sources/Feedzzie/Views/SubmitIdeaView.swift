@@ -212,6 +212,10 @@ struct SubmitIdeaView: View {
             .navigationTitle(FZStrings.string("feedzzie.submit.title"))
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
+            #elseif os(macOS)
+            // macOS's default form style puts each label in a column beside
+            // its field; grouped is the style of the iOS form.
+            .formStyle(.grouped)
             #endif
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {

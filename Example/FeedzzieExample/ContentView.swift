@@ -5,6 +5,8 @@ import Feedzzie
 /// `FZ_DEMO_SCREEN` environment variable so screenshots can be scripted:
 ///
 /// - `list`    → the feedback board, pushed from the host's About screen (default)
+/// - `about`   → the host's About screen with its "Suggestions" row, the board
+///   not yet pushed: a tap on the row opens it, as in the SDK's demo video
 /// - `roadmap` → the status-grouped roadmap
 /// - `submit`  → the board with the "new idea" sheet auto-presented
 /// - `detail`  → a single idea's detail screen (with comments)
@@ -45,6 +47,8 @@ struct ContentView: View {
             NavigationStack { Feedzzie.RoadmapView() }
         case "submit":
             AboutHost(startWithNewIdea: true)
+        case "about":
+            AboutHost(startWithNewIdea: false, opensTheBoard: false)
         case "detail":
             NavigationStack { Feedzzie.IdeaDetailView(idea: DemoData.sampleIdea) }
         case "sheet":
@@ -62,10 +66,16 @@ struct ContentView: View {
 /// The host's About screen with the board pushed on top, as an app opens it
 /// from its settings: the system's back button ("‹ About") closes it. The
 /// path is a `NavigationPath`, not a typed array, because the board's rows push
-/// `Idea` values onto the same stack.
+/// `Idea` values onto the same stack. With `opensTheBoard` false it starts on
+/// About, and the "Suggestions" row pushes the board.
 private struct AboutHost: View {
     let startWithNewIdea: Bool
-    @State private var path = NavigationPath([DemoRoute.board])
+    @State private var path: NavigationPath
+
+    init(startWithNewIdea: Bool, opensTheBoard: Bool = true) {
+        self.startWithNewIdea = startWithNewIdea
+        _path = State(initialValue: opensTheBoard ? NavigationPath([DemoRoute.board]) : NavigationPath())
+    }
 
     var body: some View {
         NavigationStack(path: $path) {
@@ -73,6 +83,7 @@ private struct AboutHost: View {
                 NavigationLink(value: DemoRoute.board) {
                     Label(String(localized: "Suggestions"), systemImage: "lightbulb")
                 }
+                .accessibilityIdentifier("demo.about.suggestions")
             }
             .navigationTitle(String(localized: "About"))
             .navigationDestination(for: DemoRoute.self) { _ in
